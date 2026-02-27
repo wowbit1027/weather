@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台北即時氣象</title>
+    <style>
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: #74abe2;
+            transition: background 1s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .weather-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 280px;
+        }
+        .label { font-size: 14px; color: #7f8c8d; letter-spacing: 2px; font-weight: bold; }
+        .city-name { font-size: 32px; font-weight: bold; margin: 10px 0; color: #2c3e50; }
+        .temp { font-size: 72px; font-weight: 200; margin: 15px 0; color: #1a1a1a; }
+        .description { 
+            font-size: 18px; 
+            background: rgba(0,0,0,0.05);
+            display: inline-block; 
+            padding: 8px 20px; 
+            border-radius: 25px;
+            margin-bottom: 25px;
+        }
+        .details { 
+            display: flex; 
+            justify-content: space-around; 
+            border-top: 1px solid rgba(0,0,0,0.1); 
+            padding-top: 25px;
+        }
+        .val { font-weight: bold; display: block; font-size: 20px; margin-top: 8px; }
+        #update-time { font-size: 12px; color: #95a5a6; margin-top: 20px; }
+        #error-msg { color: #e74c3c; font-size: 14px; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="weather-card">
+    <div class="label">CURRENT WEATHER</div>
+    <div class="city-name">台北 TAIPEI</div>
+    <div id="weather-content">
+        <div class="temp" id="temp">--°C</div>
+        <div class="description" id="desc">讀取中...</div>
+        
+        <div class="details">
+            <div>💧 濕度<span class="val" id="humidity">--%</span></div>
+            <div>🌬️ 風速<span class="val" id="wind">-- m/s</span></div>
+        </div>
+    </div>
+    <div id="error-msg"></div>
+    <div id="update-time">等待資料中...</div>
+</div>
+
+<script>
+    const apiKey = "b673fff9fbaac07f3f50e1a5d3e6c5b5";
+
+    async function getTaipeiWeather() {
+        const errorEl = document.getElementById('error-msg');
+        const descEl = document.getElementById('desc');
+        
+        // 加入時間戳記避免瀏覽器快取舊資料
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=Taipei&appid=${apiKey}&units=metric&lang=zh_tw&t=${new Date().getTime()}`;
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (response.ok) {
+                errorEl.innerText = "";
+                document.getElementById('temp').innerText = Math.round(data.main.temp) + "°C";
+                descEl.innerText = data.weather[0].description;
+                document.getElementById('humidity').innerText = data.main.humidity + "%";
+                document.getElementById('wind').innerText = data.wind.speed + " m/s";
+                
+                updateBackground(data.weather[0].main);
+                
+                const now = new Date();
+                document.getElementById('update-time').innerText = `最後更新：${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+            } else {
+                // 如果 API Key 尚未生效，這裡會顯示錯誤訊息
+                if (data.cod === 401) {
+                    descEl.innerText = "驗證中...";
+                    errorEl.innerText = "⚠️ API Key 剛註冊，請等 1-2 小時後再試。";
+                } else {
+                    descEl.innerText = "取得失敗";
+                    errorEl.innerText = "錯誤代碼：" + data.cod;
+                }
+            }
+        } catch (error) {
+            descEl.innerText = "連線失敗";
+            errorEl.innerText = "請檢查網路連線";
+        }
+    }
+
+    function updateBackground(weatherMain) {
+        const body = document.body;
+        const colors = {
+            'Clear': 'linear-gradient(135deg, #fceeb5 0%, #f39c12 100%)',
+            'Clouds': 'linear-gradient(135deg, #bdc3c7 0%, #2c3e50 100%)',
+            'Rain': 'linear-gradient(135deg, #4b6cb7 0%, #182848 100%)',
+            'Drizzle': 'linear-gradient(135deg, #4b6cb7 0%, #182848 100%)',
+            'Thunderstorm': 'linear-gradient(135deg, #4b6cb7 0%, #182848 100%)'
+        };
+        body.style.background = colors[weatherMain] || 'linear-gradient(135deg, #74abe2 0%, #5563b1 100%)';
+    }
+
+    getTaipeiWeather();
+    setInterval(getTaipeiWeather, 600000); // 10 分鐘更新一次
+</script>
+
+</body>
+</html>
